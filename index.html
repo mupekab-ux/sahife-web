@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sahife — yazarın sahifesi</title>
+<meta name="description" content="Sahife — geleneksel yayıncılığa erişemeyen yerli yazarın kitabını yayımladığı, okurun edindiği kitabı gerçekten sahiplendiği yayın yeri. UHDE Bilişim." />
+<!--
+  Sahife — lansman & aday kayıt (waitlist) sayfası.
+  Tasarım dili: "Catalog of Marks" (mobil uygulamayla marka-tutarlı —
+  kuratörün arşivi / matbaacının numune kataloğu / letterpress).
+  Tek dosya. Yazı tipleri Google Fonts. JS yalnız: scroll reveal + form.
+  ⚠ Aday-kayıt formu şu an istemci-tarafı onay verir; canlı kullanım için
+    <form> action'ı bir backend uç noktasına (Supabase Edge Function /
+    e-posta listesi) bağlanmalı — bkz. faz-2-plan.md.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500;1,6..72,600;1,6..72,700&family=Crimson+Pro:ital,wght@0,400;0,500;1,400&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#e8e2d4; --surface:#ddd6c5; --surface-deep:#c9c1ac;
+    --ink:#0d0c0a; --ink-soft:#3a3530; --ink-muted:#6a6052;
+    --accent:#b8995c; --accent-deep:#8a6f3e; --mark:#7a3a2f;
+    --rule:rgba(13,12,10,.22);
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --serif:'Newsreader',Georgia,serif;
+    --read:'Crimson Pro',Georgia,serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--read); font-size:18px; line-height:1.6;
+    -webkit-font-smoothing:antialiased; overflow-x:hidden;
+  }
+  /* — kağıt greni — */
+  body::before{
+    content:""; position:fixed; inset:0; z-index:9999; pointer-events:none;
+    opacity:.4; mix-blend-mode:multiply;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.45'/></svg>");
+  }
+  ::selection{background:var(--accent);color:var(--bg)}
+
+  .wrap{max-width:1180px;margin:0 auto;padding:0 clamp(20px,5vw,72px)}
+  .rule{height:1px;background:var(--rule);border:0}
+
+  /* — sicil şeridi — */
+  .sicil{
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--ink-muted);
+    padding:14px 0;
+  }
+  .sicil .dot{width:4px;height:4px;border-radius:50%;background:var(--accent);flex:none}
+  .sicil .sp{flex:1}
+  .sicil b{color:var(--ink);font-weight:500}
+
+  /* — üst bar — */
+  header{position:sticky;top:0;z-index:50;background:rgba(232,226,212,.93);backdrop-filter:blur(6px)}
+
+  /* — HERO — */
+  .hero{position:relative;padding:clamp(48px,11vh,120px) 0 clamp(56px,9vh,104px)}
+  .folio{
+    position:absolute;right:clamp(-8px,2vw,40px);top:4vh;
+    font-family:var(--serif);font-style:italic;font-weight:400;
+    font-size:clamp(140px,26vw,360px);line-height:.8;
+    color:var(--ink);opacity:.05;pointer-events:none;user-select:none;letter-spacing:-.04em;
+  }
+  .hero-over{
+    font-family:var(--mono);font-size:11px;letter-spacing:.34em;
+    text-transform:uppercase;color:var(--accent-deep);margin-bottom:26px;
+  }
+  .stroke{
+    width:clamp(86px,12vw,150px);height:5px;background:var(--accent);
+    transform:rotate(-7deg);margin:0 0 22px 6px;
+    box-shadow:2px 3px 0 rgba(13,12,10,.14);
+  }
+  .wordmark{
+    font-family:var(--serif);font-style:italic;font-weight:600;
+    font-size:clamp(94px,21vw,290px);line-height:.84;letter-spacing:-.045em;
+    color:var(--ink);
+    text-shadow:1px 1px 0 rgba(13,12,10,.16), -1px -1px 0 rgba(255,255,255,.22);
+  }
+  .wordmark .pt{color:var(--accent)}
+  .tag{
+    font-family:var(--serif);font-style:italic;font-weight:400;
+    font-size:clamp(22px,3.4vw,38px);color:var(--ink-soft);
+    margin-top:10px;letter-spacing:-.01em;
+  }
+  .lede{
+    max-width:48ch;margin-top:30px;font-size:clamp(18px,2.1vw,22px);
+    color:var(--ink-soft);
+  }
+  .lede em{font-style:italic;color:var(--ink)}
+  .cta-row{display:flex;align-items:center;gap:26px;flex-wrap:wrap;margin-top:38px}
+
+  /* — damga buton — */
+  .stamp{
+    display:inline-flex;align-items:center;gap:12px;
+    background:var(--accent);color:var(--bg);
+    font-family:var(--mono);font-weight:700;font-size:12.5px;
+    letter-spacing:.2em;text-transform:uppercase;text-decoration:none;
+    padding:18px 30px;transform:rotate(-.6deg);
+    box-shadow:3px 4px 0 rgba(13,12,10,.22);
+    transition:transform .12s ease,background .12s ease,box-shadow .12s ease;
+  }
+  .stamp:hover{background:var(--accent-deep);transform:rotate(-.6deg) translateY(-2px);box-shadow:4px 6px 0 rgba(13,12,10,.26)}
+  .stamp:active{transform:rotate(-.6deg) translateY(2px);box-shadow:1px 2px 0 rgba(13,12,10,.22)}
+  .stamp .ar{font-family:var(--serif);font-style:normal;font-size:16px}
+  .ghost-link{
+    font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;
+    color:var(--ink-muted);text-decoration:none;border-bottom:1px solid var(--rule);padding-bottom:3px;
+    transition:color .15s ease,border-color .15s ease;
+  }
+  .ghost-link:hover{color:var(--accent-deep);border-color:var(--accent)}
+
+  /* — bölüm başlığı — */
+  .sec{padding:clamp(54px,9vh,104px) 0;position:relative}
+  .sec-head{display:flex;align-items:baseline;gap:18px;margin-bottom:46px}
+  .sec-num{font-family:var(--mono);font-weight:700;font-size:12px;letter-spacing:.16em;color:var(--accent-deep)}
+  .sec-title{font-family:var(--serif);font-style:italic;font-weight:600;font-size:clamp(28px,4.4vw,52px);letter-spacing:-.02em;line-height:1}
+  .sec-head .sp{flex:1;height:1px;background:var(--rule);align-self:center;margin:0 4px}
+  .sec-head .cnt{font-family:var(--mono);font-size:11px;letter-spacing:.18em;color:var(--ink-muted)}
+
+  /* — manifesto — */
+  .manifesto{background:var(--ink);color:var(--bg);position:relative;overflow:hidden}
+  .manifesto .folio2{
+    position:absolute;left:-2vw;bottom:-7vh;font-family:var(--serif);font-style:italic;
+    font-size:clamp(200px,30vw,460px);color:var(--bg);opacity:.05;line-height:.7;pointer-events:none;
+  }
+  .stat{display:flex;align-items:flex-start;gap:clamp(20px,5vw,64px);flex-wrap:wrap}
+  .stat-big{
+    font-family:var(--serif);font-style:italic;font-weight:600;
+    font-size:clamp(120px,20vw,250px);line-height:.82;color:var(--accent);letter-spacing:-.04em;
+  }
+  .stat-txt{flex:1;min-width:260px;padding-top:10px}
+  .stat-txt .k{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+  .stat-txt p{font-family:var(--read);font-size:clamp(19px,2.3vw,25px);color:var(--bg);line-height:1.5}
+  .creed{
+    margin-top:54px;padding-top:34px;border-top:1px solid rgba(232,226,212,.22);
+    font-family:var(--serif);font-style:italic;font-weight:400;
+    font-size:clamp(22px,3vw,36px);line-height:1.4;max-width:24ch;
+  }
+  .creed .hl{color:var(--accent);font-weight:500}
+
+  /* — numune ızgarası (Elysium) — */
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule)}
+  .spec{
+    background:var(--bg);padding:30px 26px 26px;position:relative;
+    transition:background .18s ease,transform .18s ease;cursor:default;min-height:188px;
+    display:flex;flex-direction:column;
+  }
+  .spec:hover{background:var(--surface);transform:translateY(-3px)}
+  .spec .code{font-family:var(--mono);font-weight:700;font-size:13px;letter-spacing:.08em;color:var(--accent-deep)}
+  .spec .over{font-family:var(--serif);font-style:italic;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-muted);margin-top:auto}
+  .spec .vol{font-family:var(--serif);font-style:italic;font-weight:600;font-size:34px;line-height:1;letter-spacing:-.02em;margin-top:5px}
+  .spec .edge{position:absolute;right:0;top:0;bottom:0;width:3px;background:var(--accent);opacity:0;transition:opacity .18s ease}
+  .spec:hover .edge{opacity:.7}
+  .spec.note{background:var(--surface-deep);justify-content:center}
+  .spec.note p{font-family:var(--serif);font-style:italic;font-size:16px;color:var(--ink-soft);line-height:1.45}
+
+  /* — iki kenar — */
+  .kenar{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--rule);border:1px solid var(--rule)}
+  .side{background:var(--bg);padding:clamp(28px,4vw,52px)}
+  .side .k{font-family:var(--mono);font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--accent-deep);margin-bottom:18px}
+  .side h3{font-family:var(--serif);font-style:italic;font-weight:600;font-size:clamp(26px,3.4vw,40px);letter-spacing:-.02em;margin-bottom:18px}
+  .side ul{list-style:none}
+  .side li{padding:13px 0;border-top:1px solid var(--rule);font-size:17px;color:var(--ink-soft);display:flex;gap:12px}
+  .side li:first-child{border-top:0}
+  .side li .s{color:var(--accent);font-family:var(--serif);font-style:italic;flex:none}
+
+  /* — aday kayıt — */
+  .enroll{background:var(--surface);position:relative}
+  .enroll .wrap{max-width:680px;text-align:center}
+  .enroll .k{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--accent-deep)}
+  .enroll h2{font-family:var(--serif);font-style:italic;font-weight:600;font-size:clamp(34px,6vw,68px);letter-spacing:-.03em;line-height:1;margin:20px 0 18px}
+  .enroll p{color:var(--ink-soft);max-width:42ch;margin:0 auto 36px}
+  form{display:flex;gap:14px;align-items:flex-end;justify-content:center;flex-wrap:wrap}
+  .field{text-align:left}
+  .field label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-muted);margin-bottom:7px}
+  .field input{
+    background:transparent;border:0;border-bottom:1.5px solid var(--ink);
+    font-family:var(--read);font-size:19px;color:var(--ink);
+    padding:8px 2px;width:min(340px,72vw);outline:none;
+    transition:border-color .15s ease;
+  }
+  .field input:focus{border-color:var(--accent)}
+  .field input::placeholder{color:var(--ink-muted);font-style:italic}
+  button.stamp{border:0;cursor:pointer}
+  .enroll-done{display:none;font-family:var(--serif);font-style:italic;font-size:21px;color:var(--accent-deep);margin-top:8px}
+  .enroll.sent form{display:none}
+  .enroll.sent .enroll-done{display:block}
+
+  /* — taban — */
+  footer{background:var(--ink);color:var(--bg);padding:56px 0 40px}
+  footer .creed-s{font-family:var(--serif);font-style:italic;font-size:clamp(17px,2.4vw,24px);max-width:34ch;color:var(--surface);line-height:1.45}
+  footer .creed-s .hl{color:var(--accent)}
+  .foot-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:18px;margin-top:40px;
+    font-family:var(--mono);font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(232,226,212,.55)}
+
+  /* — reveal — */
+  .rv{opacity:0;transform:translateY(26px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1)}
+  .rv.in{opacity:1;transform:none}
+  .hero .rv{transition-delay:var(--d,0s)}
+
+  @media(max-width:780px){
+    .grid{grid-template-columns:repeat(2,1fr)}
+    .kenar{grid-template-columns:1fr}
+    .sicil{font-size:9.5px;gap:9px}
+    .sicil .hide{display:none}
+  }
+  @media(max-width:480px){
+    .grid{grid-template-columns:1fr}
+    body{font-size:17px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .rv{transition:none;opacity:1;transform:none}
+    html{scroll-behavior:auto}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="sicil">
+      <b>SAHİFE</b><span class="dot"></span>
+      <span class="hide">UHDE BİLİŞİM SİSTEMLERİ</span><span class="dot hide"></span>
+      <span>YAYIN YERİ</span>
+      <span class="sp"></span>
+      <span>İSTANBUL · MMXXVI</span><span class="dot"></span>
+      <span>§ ADAY KAYIT</span>
+    </div>
+  </div>
+  <hr class="rule" />
+</header>
+
+<!-- ——— HERO ——— -->
+<section class="hero">
+  <div class="folio">S</div>
+  <div class="wrap">
+    <div class="hero-over rv" style="--d:.05s">Yayınevi değil — yayın <em style="font-style:italic">yeri</em></div>
+    <div class="stroke rv" style="--d:.12s"></div>
+    <h1 class="wordmark rv" style="--d:.18s">Sahife<span class="pt">.</span></h1>
+    <div class="tag rv" style="--d:.30s">yazarın sahifesi.</div>
+    <p class="lede rv" style="--d:.40s">
+      Geleneksel yayıncılığın kapısından dönen yerli yazarın tamamlanmış
+      kitabını yayımladığı; okurun edindiği kitabı <em>gerçekten</em>
+      sahiplendiği yer.
+    </p>
+    <div class="cta-row rv" style="--d:.50s">
+      <a href="#kayit" class="stamp">Aday kaydını bırak <span class="ar">→</span></a>
+      <a href="#manifesto" class="ghost-link">Ne yaptığımızı oku</a>
+    </div>
+  </div>
+</section>
+<hr class="rule" />
+
+<!-- ——— MANİFESTO ——— -->
+<section class="sec manifesto" id="manifesto">
+  <div class="folio2">%</div>
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="sec-num" style="color:var(--accent)">00</span>
+      <span class="sec-title" style="color:var(--bg)">Sözümüz</span>
+      <span class="sp" style="background:rgba(232,226,212,.25)"></span>
+      <span class="cnt" style="color:rgba(232,226,212,.6)">MANİFESTO</span>
+    </div>
+    <div class="stat">
+      <div class="stat-big rv">%70</div>
+      <div class="stat-txt rv" style="transition-delay:.1s">
+        <div class="k">Her satıştan yazarın payı</div>
+        <p>
+          Sahife bir aracı değil, bir <em style="font-style:italic;color:var(--accent)">yer</em>.
+          Kitabını buraya bırakan yazar kazancının çoğunu alır; satışın
+          %70'i — yazılı, görünür, sayılabilir. Kuratörlü bir raf: her cilt
+          okunmadan değil, okunarak yerini alır.
+        </p>
+      </div>
+    </div>
+    <p class="creed rv" style="transition-delay:.15s">
+      Aldığın kitap <span class="hl">senindir.</span> Veriyi satmayız;
+      kitabı dışa aktarır, kendine götürürsün.
+    </p>
+  </div>
+</section>
+
+<!-- ——— ELYSIUM KATALOĞU ——— -->
+<section class="sec" id="elysium">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="sec-num">I</span>
+      <span class="sec-title">Açılış kataloğu</span>
+      <span class="sp"></span>
+      <span class="cnt">ELYSIUM · IX CİLT</span>
+    </div>
+    <p class="lede rv" style="margin:0 0 38px;--d:0s">
+      Sahife boş bir rafla açılmaz. İlk katalog, kendi kalemimizden:
+      <em>Elysium</em> — dokuz ciltlik bir fantastik seri.
+    </p>
+    <div class="grid">
+      <div class="spec rv"><span class="code">S·001</span><span class="over">Elysium</span><span class="vol">Cilt I</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.04s"><span class="code">S·002</span><span class="over">Elysium</span><span class="vol">Cilt II</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.08s"><span class="code">S·003</span><span class="over">Elysium</span><span class="vol">Cilt III</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.04s"><span class="code">S·004</span><span class="over">Elysium</span><span class="vol">Cilt IV</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.08s"><span class="code">S·005</span><span class="over">Elysium</span><span class="vol">Cilt V</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.12s"><span class="code">S·006</span><span class="over">Elysium</span><span class="vol">Cilt VI</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.08s"><span class="code">S·007</span><span class="over">Elysium</span><span class="vol">Cilt VII</span><span class="edge"></span></div>
+      <div class="spec rv" style="transition-delay:.12s"><span class="code">S·008</span><span class="over">Elysium</span><span class="vol">Cilt VIII</span><span class="edge"></span></div>
+      <div class="spec rv note" style="transition-delay:.16s"><p>IX. cilt &amp; sıradaki yazarlar — sicile geçenlere ilk haber.</p></div>
+    </div>
+  </div>
+</section>
+<hr class="rule" />
+
+<!-- ——— İKİ KENAR ——— -->
+<section class="sec" id="kenar">
+  <div class="wrap">
+    <div class="sec-head rv">
+      <span class="sec-num">II</span>
+      <span class="sec-title">İki kenar</span>
+      <span class="sp"></span>
+      <span class="cnt">YAZAR · OKUR</span>
+    </div>
+    <div class="kenar">
+      <div class="side rv">
+        <div class="k">Yazara</div>
+        <h3>Kitabını bırak, payını al.</h3>
+        <ul>
+          <li><span class="s">§</span> Her satıştan %70 senin — yazılı ve sayılabilir.</li>
+          <li><span class="s">§</span> Kuratörlü raf: tamamlanmış kitap yayımlanır, yarım iş değil.</li>
+          <li><span class="s">§</span> Kendi okuma uygulaman; satış ve kazancın panoda.</li>
+          <li><span class="s">§</span> Kitabın senin kalır — istediğin an geri çekersin.</li>
+        </ul>
+      </div>
+      <div class="side rv" style="transition-delay:.1s">
+        <div class="k">Okura</div>
+        <h3>Türkçe oku, sahip ol.</h3>
+        <ul>
+          <li><span class="s">§</span> Tek seferlik ödeme — abonelik yok.</li>
+          <li><span class="s">§</span> Çevrimdışı tam indir; internetsiz oku.</li>
+          <li><span class="s">§</span> Aldığın kitap cihazında, senin; e-pub olarak dışa aktar.</li>
+          <li><span class="s">§</span> Kuratörlü katalog — okunmaya değer, ayıklanmış.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ——— ADAY KAYIT ——— -->
+<section class="sec enroll" id="kayit">
+  <div class="wrap">
+    <div class="k rv">Sicile ilk sen geç</div>
+    <h2 class="rv" style="transition-delay:.05s">Sahife 2027'de açılıyor.</h2>
+    <p class="rv" style="transition-delay:.1s">
+      Aday kaydını bırak — açılış, ilk ciltler ve yazar çağrısı sende ilk
+      olsun. Spam yok; yalnız Sahife'den haber.
+    </p>
+    <form class="rv" style="transition-delay:.15s" id="enrollForm" novalidate>
+      <div class="field">
+        <label for="email">E-posta</label>
+        <input type="email" id="email" name="email" placeholder="seninadin@ornek.com" required />
+      </div>
+      <button type="submit" class="stamp">— Sicile geç</button>
+    </form>
+    <div class="enroll-done">§ Kaydın alındı. Sahife açılınca ilk haber sende.</div>
+  </div>
+</section>
+<hr class="rule" />
+
+<!-- ——— TABAN ——— -->
+<footer>
+  <div class="wrap">
+    <p class="creed-s">
+      Biz raf görevi yaparız. Sahiplik <span class="hl">içerikte,
+      kullanıcıdadır.</span>
+    </p>
+    <div class="foot-row">
+      <span>SAHİFE — UHDE BİLİŞİM SİSTEMLERİ LTD. ŞTİ.</span>
+      <span>İSTANBUL · MMXXVI</span>
+      <span>§ YAZARIN SAHİFESİ</span>
+      <span><a href="gizlilik.html" style="color:inherit">GİZLİLİK</a> · <a href="kullanim-kosullari.html" style="color:inherit">KOŞULLAR</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+  /* scroll reveal — IntersectionObserver */
+  (function(){
+    var els=document.querySelectorAll('.rv');
+    if(!('IntersectionObserver' in window)){els.forEach(function(e){e.classList.add('in')});return;}
+    var io=new IntersectionObserver(function(ents){
+      ents.forEach(function(en){
+        if(en.isIntersecting){en.target.classList.add('in');io.unobserve(en.target);}
+      });
+    },{threshold:.12,rootMargin:'0px 0px -8% 0px'});
+    /* hero hemen, gerisi scroll ile */
+    document.querySelectorAll('.hero .rv').forEach(function(e){
+      requestAnimationFrame(function(){e.classList.add('in')});
+    });
+    els.forEach(function(e){if(!e.closest('.hero'))io.observe(e);});
+  })();
+
+  /* aday kayıt formu — istemci-tarafı onay
+     CANLI: fetch ile Supabase Edge Function / e-posta listesine POST edilecek */
+  document.getElementById('enrollForm').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var email=document.getElementById('email');
+    if(!email.value || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)){
+      email.focus();email.style.borderColor='var(--mark)';return;
+    }
+    /* TODO(backend): POST {email} -> waitlist uç noktası */
+    document.getElementById('kayit').classList.add('sent');
+  });
+</script>
+</body>
+</html>
